@@ -83,10 +83,21 @@ def _run_market(idea: str) -> dict:
 
 @app.get("/")
 def serve_frontend():
-    index_path = os.path.join(os.path.dirname(__file__), "index.html")
-    if os.path.exists(index_path):
-        return FileResponse(index_path, media_type="text/html")
-    return {"message": "Backend is running. index.html was not found."}
+    from pathlib import Path
+
+    index_path = (
+        Path(__file__).resolve().parent.parent
+        / "frontend"
+        / "index.html"
+    )
+
+    if index_path.is_file():
+        return FileResponse(str(index_path), media_type="text/html")
+
+    return {
+        "message": "Frontend file not found",
+        "searched_path": str(index_path)
+    }
 
 
 @app.get("/health")
