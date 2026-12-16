@@ -28,6 +28,7 @@ from gtm_agent import run_gtm_analysis
 from chatbot_agent import ingest_knowledge, run_chatbot_query, get_knowledge_base
 from report_agent import generate_validation_report
 from quality_checks import score_validation
+from financial_model import calculate_scenario
 
 app = FastAPI(
     title="AI Startup Idea Validator",
@@ -55,6 +56,16 @@ class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1)
     startup_idea: str = ""
     conversation_history: list[dict[str, str]] = Field(default_factory=list)
+
+
+class FinancialScenarioRequest(BaseModel):
+    monthly_price: float = Field(..., ge=0)
+    paying_customers: int = Field(..., ge=0)
+    new_customers_per_month: int = Field(..., ge=0)
+    fixed_monthly_cost: float = Field(..., ge=0)
+    variable_cost_per_customer: float = Field(..., ge=0)
+    acquisition_cost_per_customer: float = Field(..., ge=0)
+    cash_available: float = Field(..., ge=0)
 
 
 def _clean_idea(idea: str) -> str:
@@ -238,8 +249,17 @@ def create_report(payload: dict[str, Any]):
 
 @app.post("/api/quality-check")
 def quality_check(payload: dict[str, Any]):
-    """Return deterministic output-contract/accuracy checks for a validation result."""
+    """Return deterministic output-completeness and evidence-coverage checks."""
     return score_validation(payload)
+
+
+@app.post("/api/financial-scenario")
+def financial_scenario(payload: FinancialScenarioRequest):
+    """Calculate transparent unit economics from user-supplied assumptions."""
+    try:
+        return calculate_scenario(**payload.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/knowledge-base")

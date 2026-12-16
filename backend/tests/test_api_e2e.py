@@ -117,7 +117,6 @@ def test_validate_uses_cache_on_second_call(mock_market, mock_swot, mock_mvp, mo
 
     assert r1.status_code == 200 and r2.status_code == 200
     assert r1.json() == r2.json()
-    # Second call must be served from cache: agents should only run once.
     mock_market.assert_called_once()
     mock_swot.assert_called_once()
     mock_mvp.assert_called_once()
@@ -190,8 +189,8 @@ def test_quality_check_endpoint_scores_valid_payload(client):
     r = client.post("/api/quality-check", json=validation)
     assert r.status_code == 200
     body = r.json()
-    assert body["accuracy_score"] == 100.0
-    assert 0.0 <= body["accuracy_score"] <= 100.0
+    assert body["completeness_score"] == 100.0
+    assert body["evidence_coverage_score"] == 0.0
 
 
 def test_knowledge_base_status_endpoint(client):
