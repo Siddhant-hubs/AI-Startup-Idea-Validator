@@ -76,15 +76,15 @@ def test_score_validation_perfect_payload_scores_100():
     result = score_validation(_complete_validation())
     assert result["passed"] == 4
     assert result["total"] == 4
-    assert result["accuracy_score"] == 100.0
+    assert result["completeness_score"] == 100.0
     assert result["errors"] == []
 
 
 def test_score_validation_empty_payload_scores_0_not_negative():
     result = score_validation({})
     assert result["passed"] == 0
-    assert result["accuracy_score"] == 0.0
-    assert result["accuracy_score"] >= 0.0  # must never go negative
+    assert result["completeness_score"] == 0.0
+    assert result["completeness_score"] >= 0.0  # must never go negative
     assert len(result["errors"]) > 0
 
 
@@ -93,14 +93,14 @@ def test_score_validation_partial_failure_is_proportional():
     data["mvp_features"] = {"moscow_framework": {"must_have": "not-a-list"}}
     result = score_validation(data)
     assert result["passed"] == 3
-    assert result["accuracy_score"] == 75.0
+    assert result["completeness_score"] == 75.0
     assert any("must_have" in e for e in result["errors"])
 
 
 def test_score_validation_accuracy_score_always_in_valid_range():
     for payload in (_complete_validation(), {}, {"market_validation": {}}):
         result = score_validation(payload)
-        assert 0.0 <= result["accuracy_score"] <= 100.0
+        assert 0.0 <= result["completeness_score"] <= 100.0
 
 def test_quality_check_reports_source_coverage_separately_from_completeness():
     data = _complete_validation()
