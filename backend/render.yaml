@@ -2,6 +2,7 @@ services:
   - type: web
     name: ai-startup-idea-validator
     env: python
+    rootDir: backend
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: python main.py
