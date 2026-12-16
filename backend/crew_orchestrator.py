@@ -21,8 +21,7 @@ Web Search  Market   Competitor
     Final structured JSON
 
 CrewAI doesn't have a literal "Orchestrator" node -- the Crew object IS the
-orchestrator. Fan-out is achieved by marking the three research tasks
-async_execution=True (they run in parallel threads). Fan-in is achieved by
+orchestrator. Research tasks are run sequentially to avoid exhausting provider in-flight budgets. Fan-in is achieved by
 giving the Trend Analysis task `context=[...]` pointing at all three, so it
 waits for all of them and receives their combined output.
 """
@@ -330,7 +329,7 @@ input_processing_task = Task(
     agent=input_processing_agent,
 )
 
-# --- Fan-out: these three run in parallel (async_execution=True) ---
+# --- Research tasks run sequentially to stay within OpenRouter in-flight limits ---
 
 web_search_task = Task(
     description=(
@@ -340,7 +339,7 @@ web_search_task = Task(
     expected_output="A list of relevant findings, each with its source URL, about industry context and news.",
     agent=web_search_agent,
     context=[input_processing_task],
-    async_execution=True,
+    async_execution=False,
 )
 
 market_research_task = Task(
