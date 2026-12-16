@@ -101,3 +101,24 @@ def test_score_validation_accuracy_score_always_in_valid_range():
     for payload in (_complete_validation(), {}, {"market_validation": {}}):
         result = score_validation(payload)
         assert 0.0 <= result["accuracy_score"] <= 100.0
+
+def test_quality_check_reports_source_coverage_separately_from_completeness():
+    data = _complete_validation()
+    data["market_validation"]["verified_sources"] = [
+        "https://example.com/source-a",
+        "https://example.org/source-b",
+        "not-a-url",
+    ]
+    result = score_validation(data)
+    assert result["completeness_score"] == 100.0
+    assert result["evidence_coverage_score"] == 66.7
+    assert result["valid_source_count"] == 2
+    assert "does not verify factual correctness" in result["evidence_note"]
+
+
+def test_quality_check_does_not_count_invalid_source_urls():
+    data = _complete_validation()
+    data["market_validation"]["verified_sources"] = ["not-a-url", "ftp://example.com/file"]
+    result = score_validation(data)
+    assert result["valid_source_count"] == 0
+    assert result["evidence_coverage_score"] == 0.0
