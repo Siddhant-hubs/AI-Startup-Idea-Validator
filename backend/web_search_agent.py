@@ -14,6 +14,7 @@ FastAPI server exposing:
 
 import os
 import json
+import threading
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
@@ -46,6 +47,9 @@ app.add_middleware(
 
 _market_cache: dict[str, dict] = {}
 _validation_cache: dict[str, dict] = {}
+# Serialize expensive LLM pipelines so concurrent browser submissions do not
+# exceed the OpenRouter account's in-flight request budget on a single Render instance.
+_pipeline_lock = threading.Lock()
 
 
 class IdeaRequest(BaseModel):
@@ -134,9 +138,13 @@ def search_agent(payload: IdeaRequest):
     """Backward-compatible endpoint used by the original market validator."""
     idea = _clean_idea(payload.idea)
     try:
-        return _run_market(idea)
+        with _pipeline_lock:
+            return _run_market(idea)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Market pipeline failed: {exc}") from exc
+        message = str(exc)
+        if "in_flight_budget_exhausted" in message or "in-flight budget" in message.lower():
+            raise HTTPException(status_code=503, detail="AI provider is at its temporary in-flight request limit. Wait 120 seconds and retry.") from exc
+        raise HTTPException(status_code=500, detail=f"Market pipeline failed: {message}") from exc
 
 
 @app.post("/api/validate")
@@ -163,7 +171,8 @@ def validate_startup(payload: IdeaRequest):
         return cached
 
     try:
-        market = _run_market(idea)
+        with _pipeline_lock:
+            market = _run_market(idea)
 
         swot = run_swot_risk_analysis(
             idea,
@@ -208,9 +217,16 @@ def validate_startup(payload: IdeaRequest):
         return result
 
     except Exception as exc:
+        message = str(exc)
+        if "in_flight_budget_exhausted" in message or "in-flight budget" in message.lower():
+            raise HTTPException(
+                status_code=503,
+                detail="AI provider is at its temporary in-flight request limit. Wait 120 seconds and retry.",
+                headers={"Retry-After": "120"},
+            ) from exc
         raise HTTPException(
             status_code=500,
-            detail=f"Validation pipeline failed: {exc}",
+            detail=f"Validation pipeline failed: {message}",
         ) from exc
 
 
