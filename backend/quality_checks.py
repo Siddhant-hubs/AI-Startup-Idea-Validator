@@ -83,7 +83,6 @@ def score_validation(data: dict[str, Any]) -> dict[str, Any]:
         "passed": passed,
         "total": total,
         "completeness_score": round(passed / total * 100, 1) if total else 0.0,
-        "accuracy_score": round(passed / total * 100, 1) if total else 0.0,  # backwards compatibility; not factual accuracy
         "valid_source_count": len(set(valid_sources)),
         "competitor_count": competitor_count,
         "evidence_coverage_score": source_coverage,
