@@ -12,6 +12,10 @@ on:
 jobs:
   backend-tests:
     runs-on: ubuntu-latest
+    env:
+      # Tests mock paid/external calls; placeholders satisfy import-time config checks.
+      TAVILY_API_KEY: test-tavily-key
+      OPENROUTER_API_KEY: test-openrouter-key
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
