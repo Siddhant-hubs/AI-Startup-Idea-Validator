@@ -15,6 +15,7 @@ FastAPI server exposing:
 import os
 import json
 import threading
+from functools import wraps
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
@@ -49,7 +50,16 @@ _market_cache: dict[str, dict] = {}
 _validation_cache: dict[str, dict] = {}
 # Serialize expensive LLM pipelines so concurrent browser submissions do not
 # exceed the OpenRouter account's in-flight request budget on a single Render instance.
-_pipeline_lock = threading.Lock()
+_pipeline_lock = threading.RLock()
+
+
+def _serialize_llm_pipeline(endpoint):
+    """Keep one expensive validation/chat research pipeline active per instance."""
+    @wraps(endpoint)
+    def wrapped(*args, **kwargs):
+        with _pipeline_lock:
+            return endpoint(*args, **kwargs)
+    return wrapped
 
 
 class IdeaRequest(BaseModel):
@@ -134,6 +144,7 @@ def health():
 
 
 @app.post("/api/search-agent")
+@_serialize_llm_pipeline
 def search_agent(payload: IdeaRequest):
     """Backward-compatible endpoint used by the original market validator."""
     idea = _clean_idea(payload.idea)
@@ -148,6 +159,7 @@ def search_agent(payload: IdeaRequest):
 
 
 @app.post("/api/validate")
+@_serialize_llm_pipeline
 def validate_startup(payload: IdeaRequest):
     """
     Full validation pipeline:
