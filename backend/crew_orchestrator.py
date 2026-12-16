@@ -350,7 +350,7 @@ market_research_task = Task(
     expected_output="Explicit market size/valuation/growth numbers with source URLs, or a clear note if none were found.",
     agent=market_research_agent,
     context=[input_processing_task],
-    async_execution=True,
+    async_execution=False,
 )
 
 competitor_task = Task(
@@ -362,7 +362,7 @@ competitor_task = Task(
     expected_output="A list of real competitor brand names, each with the source URL they were found in.",
     agent=competitor_agent,
     context=[input_processing_task],
-    async_execution=True,
+    async_execution=False,
 )
 
 # --- Fan-in: waits for all three above ---
