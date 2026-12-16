@@ -197,4 +197,3 @@ def test_knowledge_base_status_endpoint(client):
     r = client.get("/api/knowledge-base")
     assert r.status_code == 200
     assert "ready" in r.json()
-}
