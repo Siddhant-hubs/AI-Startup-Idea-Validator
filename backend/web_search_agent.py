@@ -243,6 +243,7 @@ def validate_startup(payload: IdeaRequest):
 
 
 @app.post("/api/chat")
+@_serialize_llm_pipeline
 def chat(payload: ChatRequest):
     question = payload.question.strip()
     if not question:
