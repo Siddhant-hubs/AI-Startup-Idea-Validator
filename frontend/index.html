@@ -58,9 +58,9 @@
     <div class="overview">
       <div class="overview-top">
         <div class="score-ring" id="scoreRing" style="--score:75%"><div class="score-number"><span id="overallScore">75</span><small>/100</small></div></div>
-        <div><div class="eyebrow">Overall Score</div><h3 id="verdictTitle" style="font-size:22px;margin:0 0 7px">Promising but Competitive</h3><p class="verdict" id="verdictText"></p><div class="actions-row"><button class="download" id="downloadReport">↓ Download Validation PDF</button></div></div>
+        <div><div class="eyebrow">Preliminary Readiness Indicator</div><h3 id="verdictTitle" style="font-size:22px;margin:0 0 7px">Promising but Competitive</h3><p class="verdict" id="verdictText"></p><div class="actions-row"><button class="download" id="downloadReport">↓ Download Validation PDF</button></div></div>
       </div>
-      <div class="assessment-title"><h3>6-Dimensional Score Breakdown</h3><span>Weighted assessment across strategic dimensions</span></div>
+      <div class="assessment-title"><h3>6-Dimensional Heuristic Breakdown</h3><span>Directional rubric · not a factual accuracy or investment score</span></div>
       <div class="score-grid">
         <div class="metric"><div class="metric-top"><span>Innovation</span><span id="mInnovation">—</span></div><div class="metric-value" id="mvInnovation">—</div><div class="bar"><i id="bInnovation"></i></div></div>
         <div class="metric"><div class="metric-top"><span>Market Demand</span><span id="mDemand">—</span></div><div class="metric-value" id="mvDemand">—</div><div class="bar"><i id="bDemand"></i></div></div>
@@ -146,7 +146,7 @@ const $=id=>document.getElementById(id);const arr=v=>Array.isArray(v)?v:[];const
 const titleCase=k=>String(k||'').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 const pill=(label,v,kind)=>{const t=String(v||'').toLowerCase();let cls;if(kind==='effort'){cls=t==='high'?'medium':t==='low'?'high':'medium'}else{cls=t==='high'?'high':t==='low'?'low':'medium'}return `<span class="pill ${cls}">${esc(label)}: ${esc(v)}</span>`};
 function domainOf(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(_){return u}}
-function pct(v){let n=parseFloat(String(v||'0').replace('%',''));return Number.isFinite(n)?Math.max(0,Math.min(100,n)):0}
+function pct(v){let n=parseFloat(String(v??'0').replace('%',''));if(!Number.isFinite(n))return 0;if(n>0&&n<=1&&!String(v).includes('%'))n*=100;return Math.max(0,Math.min(100,n))}
 function tags(id,items){$(id).innerHTML=arr(items).map(x=>`<span class="tag">${esc(x)}</span>`).join('')||'<span class="muted">No data returned.</span>'}
 function list(id,items){$(id).innerHTML=arr(items).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>No data returned.</li>'}
 function setMetric(key,value){const n=Math.round(value);$(`m${key[0].toUpperCase()+key.slice(1)}`).textContent=n;$(`mv${key[0].toUpperCase()+key.slice(1)}`).textContent=n;$(`b${key[0].toUpperCase()+key.slice(1)}`).style.width=n+'%'}
@@ -166,11 +166,11 @@ function renderDashboard(d){
  const market=obj(d.market_validation),sw=obj(d.swot_analysis),mvp=obj(d.mvp_features),gtm=obj(d.gtm_strategy);const {scores,overall}=deriveScores(d);
  $('ideaTitle').textContent=d.startup_idea;$('reportDate').textContent='Generated '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
  $('overallScore').textContent=overall;$('scoreRing').style.setProperty('--score',overall+'%');
- const verdict=overall>=80?'Strong Validation':overall>=65?'Promising but Competitive':overall>=50?'Needs Validation':'High Risk';$('verdictTitle').textContent=verdict;$('verdictBadge').textContent=verdict;
+ const verdict=overall>=80?'Higher Preliminary Readiness':overall>=65?'Promising · Validate Assumptions':overall>=50?'Significant Gaps to Test':'High Uncertainty · Major Gaps';$('verdictTitle').textContent=verdict;$('verdictBadge').textContent=verdict;
  const demand=obj(sw.market_demand_prediction);$('demandBadge').textContent=(demand.demand_level||'Market demand');$('demandBadge').className='badge '+((String(demand.demand_level||'').toLowerCase().includes('high'))?'green':'amber');
  ['innovation','demand','competition','feasibility','risk','gtm'].forEach(k=>setMetric(k,scores[k]));
  const q=$('qualityBadge');q.textContent='Quality pending';
- $('verdictText').innerHTML=`This score combines market evidence, demand, competitive differentiation, MVP feasibility, risk exposure and GTM readiness. <strong>${esc(obj(sw).summary||'Review the detailed assessment below before making an investment or launch decision.')}</strong>`;
+ $('verdictText').innerHTML=`This is a heuristic indicator derived from AI-generated research signals and structured plan completeness. It is not independently verified market evidence, factual accuracy, investment advice or a prediction of startup success. Check the source links and test assumptions with customers. <strong>${esc(obj(sw).summary||'Review the detailed assessment below before making an investment or launch decision.')}</strong>`;
  $('summaryMarket').innerHTML=`<b>${esc(market.market_size||'Market size not explicitly returned.')}</b><p>Demand: ${esc(demand.demand_level||'—')} · Trajectory: ${esc(demand.growth_trajectory||'—')}</p>`;
  tags('summaryCompetitors',market.real_competitors||obj(sw.competitor_risk).top_competitors);$('summaryMvp').textContent=mvp.mvp_summary||'MoSCoW recommendations are available in the MVP section.';$('summaryGtm').textContent=obj(gtm.customer_acquisition).first_100_customers||gtm.gtm_summary||'GTM recommendations are available in the Go-To-Market section.';
  $('marketSize').textContent=market.market_size||'No explicit market size data found.';tags('competitors',market.real_competitors);
